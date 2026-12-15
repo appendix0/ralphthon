@@ -1,0 +1,5 @@
+{
+  "per_task": {
+    "l1": {"sweep_gain": 1.0}
+  }
+}

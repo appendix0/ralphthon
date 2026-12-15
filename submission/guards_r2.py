@@ -27,6 +27,16 @@ def blue_fraction(images):
     return float(((b > 50) & (b - r > 25) & (b - g > 18)).mean())
 
 
+def release_signal(images):
+    """Check the fresh wrist view, including on the observation after a correction."""
+    amount = blue_fraction(images)
+    if amount is not None and amount > 0.025:
+        return Phase.VERIFY, "can_near_fingers", amount
+    if amount is not None and amount > 0.01:
+        return Phase.VERIFY, "uncertain_release", amount
+    return Phase.VERIFY, None, amount
+
+
 def observe(state, previous, images):
     """Re-estimate on every observation. Allow one extra observation for the hand to finish opening."""
     shoulder, elbow = state[_ARM[1]], state[_ELBOW]
@@ -37,12 +47,7 @@ def observe(state, previous, images):
     if basket_side and elbow > -1.65 and previous == Phase.RELEASE and 0.18 <= curl < 0.8:
         return Phase.OPENING, None, None
     if basket_side and elbow > -1.75 and previous in (Phase.RELEASE, Phase.OPENING, Phase.VERIFY) and curl < 0.18:
-        amount = blue_fraction(images)
-        if amount is not None and amount > 0.025:
-            return Phase.VERIFY, "can_near_fingers", amount
-        if amount is not None and amount > 0.01:
-            return Phase.VERIFY, "uncertain_release", amount
-        return Phase.VERIFY, None, amount
+        return release_signal(images)
     if basket_side and previous in (Phase.RELEASE, Phase.VERIFY, Phase.RETREAT) and curl < 0.2:
         return Phase.RETREAT, None, None
     if basket_side and curl > 0.35:

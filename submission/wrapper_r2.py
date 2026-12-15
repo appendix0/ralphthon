@@ -5,7 +5,7 @@ import time
 
 import numpy as np
 
-from guards_r2 import Phase, action_guard, observe
+from guards_r2 import Phase, action_guard, observe, release_signal
 from recovery_r2 import decide_release
 from skills_r2 import _ARM, adjust_approach, release_start, release_then_retreat
 from utils_skills import DOF, EXECUTED, hold, is_r2, valid
@@ -13,7 +13,12 @@ from utils_skills import DOF, EXECUTED, hold, is_r2, valid
 # Optional edits retain the original target, shelf and lane instructions.
 HINTS = {
     Phase.APPROACH: "Approach the top of the specified can without moving adjacent drinks.",
+    Phase.GRASP: "Secure the requested can without squeezing adjacent drinks.",
+    Phase.EXTRACT: "Keep the grasp and draw the can clear of the shelf.",
+    Phase.CARRY: "Keep the can upright and move it over the basket.",
     Phase.PLACE: "Lower the can into the basket before opening the fingers.",
+    Phase.OPENING: "Continue opening the fingers without pulling the can away.",
+    Phase.RETREAT: "Withdraw the open hand gently without dragging the can.",
     Phase.VERIFY: "Keep the hand open above the basket until the can separates.",
 }
 
@@ -25,6 +30,7 @@ class R2Policy:
         self.trace = opts.get("r2_trace") == "1"
         self.approach = opts.get("r2_approach") == "1"
         self.hints = opts.get("r2_hints") == "1"
+        self.recheck = opts.get("r2_recheck") == "1"
         self.luna = opts.get("r2_luna", "1") == "1"
         self.luna_resume = 0.0
         self.reset()
@@ -36,6 +42,8 @@ class R2Policy:
         self.initial_arm = None
         self.departed = False
         self.checks = 0
+        self.pending = False
+        self.holds = 0
         self.last = {}
 
     def predict(self, images, state, prompt):
@@ -63,9 +71,17 @@ class R2Policy:
             self.initial_arm = state[_ARM].copy()
         self.prompt = prompt
         phase, signal, blue = observe(state, self.phase, images)
+        # Always use a fresh observation after an applied hold. The last
+        # follow-up is available only after two consecutive interventions.
+        follow_up = self.recheck and self.pending
+        self.pending = False
+        if follow_up and phase != Phase.VERIFY:
+            phase, signal, blue = release_signal(images)
         recovery = None
+        verdict = "not_checked"
         decision = {"status": "not_checked", "requested": False}
-        if phase == Phase.VERIFY and self.checks < 2:
+        limit = 3 if follow_up and self.holds >= 2 else 2
+        if phase == Phase.VERIFY and self.checks < limit:
             self.checks += 1
             recovery, signal, decision = decide_release(
                 signal, images, self.luna and time.monotonic() >= self.luna_resume)
@@ -73,10 +89,19 @@ class R2Policy:
                 self.luna_resume = float("inf")
             elif decision["status"] == "http_429":
                 self.luna_resume = time.monotonic() + 60.0
-            if recovery is None:
+            if recovery is not None:
+                verdict = "attached"
+            else:
+                # No API response is not evidence of physical separation.
+                verdict = ("below_threshold" if decision.get("status") == "ok"
+                           and blue is not None else "unverified")
                 phase = Phase.RETREAT
         elif phase == Phase.VERIFY:
-            phase, signal = Phase.RETREAT, None
+            verdict = "budget_exhausted"
+            # Stop external calls and repeated hard motion limits. If blue
+            # persists, continue asking for an open hand, never for withdrawal.
+            if not self.recheck or signal != "can_near_fingers":
+                phase = Phase.RETREAT
         hint = HINTS.get(phase) if self.hints else None
         instruction = prompt if not hint else prompt.rstrip() + " " + hint
         start = time.perf_counter()
@@ -102,10 +127,15 @@ class R2Policy:
                     skill = "adjust_approach"
             result, rejection = action_guard(raw, candidate, state, recovery is not None)
 
+        self.pending = (self.recheck and skill == "pause_with_open_hand"
+                        and rejection is None)
+        self.holds = self.holds + 1 if self.pending else 0
         self.phase = phase
         self.last_arm = result[EXECUTED - 1, _ARM].copy()
         delta = float(np.max(np.abs(result[:EXECUTED] - raw[:EXECUTED]))) if valid(raw) else None
         self.last = {"phase": phase.value, "skill": skill, "guard": signal,
+                     "check_count": self.checks, "follow_up": follow_up,
+                     "release_verdict": verdict, "instruction": instruction,
                      "blue": blue, "hint": bool(hint), "luna": decision,
                      "rejected": rejection, "delta": delta, "base_ms": round(base_ms, 2),
                      "predict_ms": round(1000 * (time.perf_counter() - started), 2)}
