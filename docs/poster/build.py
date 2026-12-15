@@ -8,6 +8,7 @@ OFFICIAL = {"R2": (90.4, 77), "L1": (67.2, 48), "M5": (36.1, 28)}  # 주최 측 
 
 def group(run):
     if re.search(r"/output/(l1base|l1control)\.", run): return "dup", "같은 실행의 사본(집계 제외)"
+    if run.endswith("/full_83af723/3_m5"): return "other", "통합 래퍼 83af723의 M5(기본 동작), 전환 확인 1회(집계 제외)"
     if re.search(r"/output/(merge_r2_l1|merge_all|full_83af723|merge_m5v2)/", run):
         return "ours", "통합 래퍼 " + ("b3cab52" if "merge_r2_l1" in run else "fd2c791(M5 개선본)" if "merge_m5v2" in run else "83af723")
     if re.search(r"/output/output_R2/r2base\.|/output/l1/0[01]_|/output/m5-baseline\.|/r1_baseline$", run): return "base", "기본 래퍼(OpenWAM 그대로)"
@@ -56,7 +57,8 @@ w("")
 w("- **주최 측 기준선**은 12-15 트랙 2 소개 슬라이드의 값이다. 60회 측정이고 시작 조건이 우리 공개 시작과 다르므로 우리 수치와 나란히 비교할 수 없다. 배경 값으로만 쓴다.")
 w("- **우리가 잰 기준선**과 **통합 래퍼**는 같은 공개 시작 0~4(행 `tc1_mf3`, `train_a`, `bolt_m24`)에서 쟀다. 이 둘의 차이가 우리 변경의 효과다.")
 w("- 통합 래퍼는 옵션 없이, OpenAI 키 없이 돌렸다. M5는 통합본에서 옵션이 꺼져 있어 OpenWAM 원본과 같은 동작이다.")
-w("- 통합 래퍼의 M5는 과제 전환(`ROUTE m5`)을 확인하려고 1회만 쟀다(성공). 통합본의 M5 기대값은 가운데 열의 기본 래퍼 수치로 본다.")
+w("- 제출 커밋은 `fd2c791`이다. R2·L1 코드는 `b3cab52`·`83af723`·`fd2c791`에서 같아 합쳐 집계했다.")
+w("- M5는 `fd2c791`에서 `m5-2` `e08959a`(손목 정렬·빈손 재시도 기본 켬)로 바뀌었고, 표의 M5 통합 래퍼 값은 그 3회다. `83af723`의 M5(OpenWAM 원본과 같은 동작)는 전환 확인용 1회 성공이었다.")
 w("- 회차 수가 5~20회라 차이의 통계적 확실성은 낮다. 아래 구간을 함께 쓴다.\n")
 w("## 2. 과제별 상세\n")
 w("| 과제 | 조건 | 회차 | 평균 진행도 | 표준오차 | 성공 | 성공률 95% 구간 | R (실행별) |")

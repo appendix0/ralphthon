@@ -67,7 +67,7 @@ for _, color, name in SERIES:
 s += panel(90, 480, "mean", "평균 진행도 (%)")
 s += panel(680, 480, "rate", "성공률 (%)")
 s.append(f'<text x="60" y="{H - 58}" font-size="12" fill="{SUB}">주최 측 기준선은 12-15 트랙 2 소개 슬라이드의 값이다. 시작 조건이 달라 오른쪽 두 막대와 나란히 비교할 수 없다.</text>')
-s.append(f'<text x="60" y="{H - 38}" font-size="12" fill="{SUB}">기본 래퍼와 통합 래퍼는 같은 공개 시작 0~4를 반복해 쟀다. 통합 래퍼는 옵션과 OpenAI 키 없이 돌렸다. M5는 OpenWAM 원본과 같은 동작이라 전환 확인용으로 1회만 쟀다.</text>')
+s.append(f'<text x="60" y="{H - 38}" font-size="12" fill="{SUB}">기본 래퍼와 통합 래퍼는 같은 공개 시작 0~4를 반복해 쟀다. 통합 래퍼는 옵션과 OpenAI 키 없이 돌렸다. M5는 제출 커밋 fd2c791(손목 정렬·빈손 재시도 기본 켬)의 3회다.</text>')
 s.append(f'<text x="60" y="{H - 18}" font-size="12" fill="{SUB}">회차는 왼쪽부터 주최 측 · 기본 래퍼 · 통합 래퍼 순서다. 회차가 적어 차이의 확실성은 낮다 (RESULTS.md의 구간 참고).</text>')
 s.append("</svg>")
 open("chart.svg", "w").write("\n".join(s) + "\n")

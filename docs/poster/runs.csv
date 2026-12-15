@@ -64,7 +64,8 @@ end_kst,task,group,run,episodes,successes,R,progress_per_episode
 14:48,M5,module,m52batch.5jyKY3/m5,5,2,1.59,1 0 0 0.3333 1
 14:59,M5,module,m52batch.HvColh/m5,5,3,1.75,0.3333 0.3333 1 1 1
 15:00,L1,ours,full_83af723/2_l1,5,3,1.4,0.5 0.5 1 1 1
-15:02,M5,ours,full_83af723/3_m5,1,1,,1
+15:02,M5,other,full_83af723/3_m5,1,1,,1
 15:04,M5,module,m52release.xxT49p/m5,1,0,1.33,0
 15:12,M5,module,m52release.JpnCbv/m5,1,1,1.61,1
 15:16,L1,ours,full_83af723/repeat_l1/1_l1,5,4,1.38,1 1 1 0.6667 1
+15:21,M5,ours,merge_m5v2/m5,3,0,,0.3333 0.6667 0.3333
