@@ -3,11 +3,13 @@
 
 from base_client import CAMERAS, JOINT_NAMES, BaseClient
 from dexbench_policy_server import ServedPolicy
+from wrapper_r2 import R2Policy
 
 
 class Wrapper(ServedPolicy):
     def load(self, checkpoint, options):
         self.base = BaseClient()
+        self.r2 = R2Policy(self.base, options)
 
     def info(self):
         return {
@@ -21,4 +23,4 @@ class Wrapper(ServedPolicy):
 
     def predict(self, images, state, prompt):
         """Return absolute joint targets from the four RGB views, measured joints and task text."""
-        return self.base.predict(images, state, prompt)
+        return self.r2.predict(images, state, prompt)

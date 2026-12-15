@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: Apache-2.0
+"""All phase estimates use measured joints and wrist RGB, never grader state."""
+from enum import Enum
+import numpy as np
+from skills_r2 import _ARM, _ELBOW, _MIDDLE, _RING
+from utils_skills import EXECUTED, valid
+
+
+class Phase(str, Enum):
+    APPROACH = "approach"
+    GRASP = "grasp"
+    EXTRACT = "extract"
+    CARRY = "carry"
+    PLACE = "place"
+    RELEASE = "release"
+    VERIFY = "verify"
+    RETREAT = "retreat"
+
+
+def blue_fraction(images):
+    """Blue can near fingers in the right wrist view. Missing view is unknown."""
+    rgb = images.get("camera_wrist_right")
+    if not isinstance(rgb, np.ndarray) or rgb.shape != (360, 640, 3) or rgb.dtype != np.uint8:
+        return None
+    r, g, b = rgb[60:145, 185:365].astype(np.int16).transpose(2, 0, 1)
+    return float(((b > 50) & (b - r > 25) & (b - g > 18)).mean())
+
+
+def observe(state, previous, images):
+    """Re-estimate on every observation. A release latch lasts one recheck only."""
+    shoulder, elbow = state[_ARM[1]], state[_ELBOW]
+    curl = (state[_RING] + state[_MIDDLE]) * 0.5
+    basket_side = shoulder < -0.34
+    if basket_side and elbow > -1.65 and previous == Phase.RELEASE and curl < 0.18:
+        amount = blue_fraction(images)
+        if amount is not None and amount > 0.025:
+            return Phase.VERIFY, "can_near_fingers", amount
+        if amount is not None and amount > 0.01:
+            return Phase.VERIFY, "uncertain_release", amount
+        return Phase.RETREAT, None, amount
+    if basket_side and previous in (Phase.RELEASE, Phase.VERIFY, Phase.RETREAT) and curl < 0.2:
+        return Phase.RETREAT, None, None
+    if basket_side and curl > 0.35:
+        return (Phase.PLACE if elbow > -1.55 else Phase.CARRY), None, None
+    if elbow < -1.9 and curl > 0.08:
+        return Phase.EXTRACT, None, None
+    if curl > 0.12:
+        return Phase.GRASP, None, None
+    return Phase.APPROACH, None, None
+
+
+def action_guard(raw, candidate, state, recovery=False):
+    """Reject malformed edits or edits outside the executed right arm trajectory."""
+    if not valid(candidate):
+        return raw, "invalid_edit"
+    if candidate is raw:
+        return raw, None
+    diff = candidate - raw
+    allowed = diff[:EXECUTED, _ARM]
+    if np.count_nonzero(diff) != np.count_nonzero(allowed):
+        return raw, "unrelated_joint"
+    if recovery:
+        if np.max(np.abs(candidate[:EXECUTED, _ARM] - state[_ARM])) > 0.035001:
+            return raw, "recovery_limit"
+    elif np.max(np.abs(allowed)) > 0.120001:
+        return raw, "edit_limit"
+    return candidate, None

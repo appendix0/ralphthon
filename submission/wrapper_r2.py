@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: Apache-2.0
+"""R2 runtime dispatcher. The offline experiment record lives in R2.md."""
+import json
+import time
+
+import numpy as np
+
+from guards_r2 import Phase, action_guard, observe
+from recovery_r2 import lookup
+from skills_r2 import _ARM, adjust_approach, release_start, release_then_retreat
+from utils_skills import DOF, EXECUTED, hold, is_r2, valid
+
+# Optional edits retain the original target, shelf and lane instructions.
+HINTS = {
+    Phase.APPROACH: "Approach the top of the specified can without moving adjacent drinks.",
+    Phase.PLACE: "Lower the can into the basket before opening the fingers.",
+    Phase.VERIFY: "Keep the hand open above the basket until the can separates.",
+}
+
+
+class R2Policy:
+    def __init__(self, base, options=None):
+        self.base = base
+        opts = options or {}
+        self.trace = opts.get("r2_trace") == "1"
+        self.approach = opts.get("r2_approach") == "1"
+        self.hints = opts.get("r2_hints") == "1"
+        self.astra = opts.get("r2_astra") == "1"
+        self.reset()
+
+    def reset(self):
+        self.phase = Phase.APPROACH
+        self.prompt = None
+        self.last_arm = None
+        self.astra_used = False
+        self.last = {}
+
+    def predict(self, images, state, prompt):
+        if not is_r2(prompt):
+            self.reset()
+            return self.base.predict(images, state, prompt)
+
+        state = np.asarray(state, dtype=np.float64)
+        if state.shape != (DOF,) or not np.isfinite(state).all():
+            self.reset()
+            raise ValueError("Expected 62 finite measured joint angles")
+        # The serving interface has no episode marker. Discard history on a
+        # task change or a discontinuity from the last executed arm target.
+        if prompt != self.prompt or (self.last_arm is not None and
+                                     np.max(np.abs(state[_ARM] - self.last_arm)) > 0.65):
+            self.reset()
+        self.prompt = prompt
+        phase, signal, blue = observe(state, self.phase, images)
+        use_astra = self.astra and not self.astra_used and signal == "uncertain_release"
+        self.astra_used |= use_astra
+        recovery = lookup(signal, images, use_astra)
+        hint = HINTS.get(phase) if self.hints else None
+        instruction = prompt if not hint else prompt.rstrip() + " " + hint
+        start = time.perf_counter()
+        raw = self.base.predict(images, state, instruction)
+        base_ms = (time.perf_counter() - start) * 1000
+
+        skill, rejection = "openwam", None
+        if not valid(raw):
+            result, skill, rejection = hold(state), "hold", "invalid_base"
+            phase = Phase.APPROACH
+        else:
+            candidate = raw
+            if recovery is not None:
+                skill = recovery.__name__
+                candidate = recovery(state, raw)
+            elif release_start(raw) is not None:
+                phase = Phase.RELEASE
+                skill = "release_then_retreat"
+                candidate = release_then_retreat(raw, prompt)
+            elif self.approach and phase == Phase.APPROACH:
+                candidate = adjust_approach(raw, prompt)
+                if candidate is not raw:
+                    skill = "adjust_approach"
+            result, rejection = action_guard(raw, candidate, state, recovery is not None)
+
+        self.phase = phase
+        self.last_arm = result[EXECUTED - 1, _ARM].copy()
+        delta = float(np.max(np.abs(result[:EXECUTED] - raw[:EXECUTED]))) if valid(raw) else None
+        self.last = {"phase": phase.value, "skill": skill, "guard": signal,
+                     "blue": blue, "hint": bool(hint), "astra_requested": use_astra,
+                     "rejected": rejection, "delta": delta, "base_ms": round(base_ms, 2)}
+        if self.trace:
+            print("R2_TRACE", json.dumps(self.last), flush=True)
+        return result
