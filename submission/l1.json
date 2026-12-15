@@ -1,0 +1,13 @@
+{
+  "per_task": {
+    "l1": {
+      "sweep_gain": 1.0,
+      "depth_gain": 0,
+      "lead_rows": 0,
+      "index_gain": 0,
+      "descent_gain": 0,
+      "ease_return_gain": 0,
+      "empty_return_rows": 0
+    }
+  }
+}
