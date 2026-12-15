@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
-import skills_l1 as skills
+from skills import l1 as skills
 import task_l1
 
 PROMPT = "Pick every polybag off the conveyor and put it in the tote; let the boxes pass."

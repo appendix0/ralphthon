@@ -7,8 +7,8 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 import wrapper
-from skills_r2 import _ARM, _MIDDLE, _RING
-from wrapper_r2 import HINTS, Phase
+from skills.r2 import _ARM, _MIDDLE, _RING
+from task_r2 import HINTS, Phase
 
 L1 = "Pick every polybag off the conveyor and put it in the tote; let the boxes pass."
 R2 = ("Take the can in the third lane from the left out of the open refrigerator's "
@@ -47,22 +47,33 @@ class Integrated(unittest.TestCase):
         return out
 
     def test_public_prompts_and_ambiguous_fallback(self):
-        for text, task in ((L1, "l1"), (L1.upper(), "l1"), (M5, "m5"),
-                           (R2, "r2"), (R2 + " " + M5, "base"), ("conveyor", "base")):
+        for text, task in ((L1, "L1"), (L1.upper(), "L1"), (M5, "M5"),
+                           (R2, "R2"), (R2 + " " + M5, "BASE"), ("conveyor", "BASE")):
             self.send(text)
             self.assertEqual(self.server.last["task"], task)
-            if task != "r2":
+            if task != "R2":
                 self.assertEqual(self.server.last["prompt"], text)
+
+    def test_route_once_per_task_instruction(self):
+        with patch("wrapper.route", wraps=wrapper.route) as routing:
+            self.send(R2)
+            self.send(R2)
+            self.assertEqual(self.server.task, "R2")
+            routing.assert_called_once_with(R2)
+            self.send(L1)
+            self.send(M5)
+            self.assertEqual(routing.call_count, 3)
+            self.assertEqual(self.server.task, "M5")
 
     def test_task_switch_resets_checks_and_does_not_rewrite_other_prompts(self):
         self.send(plan=self.opening)
         self.images["camera_wrist_right"][:, :, 2] = 120
         self.send()
-        self.assertTrue(self.server.policies["r2"].pending)
+        self.assertTrue(self.server.policies["R2"].pending)
         for text in (M5, L1):
             np.testing.assert_array_equal(self.send(text), self.a)
             self.assertEqual(self.server.last["prompt"], text)
-        self.assertFalse(self.server.policies["r2"].pending)
+        self.assertFalse(self.server.policies["R2"].pending)
         self.send()
         self.assertEqual(self.server.last["check_count"], 0)
 
@@ -76,7 +87,7 @@ class Integrated(unittest.TestCase):
         self.assertEqual(self.server.last["check_count"], 2)
         self.assertEqual(self.server.last["skill"], "openwam")
 
-    @patch("recovery_r2.decide")
+    @patch("task_r2.decide")
     def test_intervene_recheck_then_clear_on_new_frame(self, ask):
         ask.side_effect = [(x, {"status": "ok", "requested": True, "probability": x})
                            for x in (0.87, 0.94, 0.06)]
@@ -97,9 +108,9 @@ class Integrated(unittest.TestCase):
         self.assertEqual(ask.call_count, 3)
         self.assertEqual(self.server.last["release_verdict"], "below_threshold")
         self.assertEqual(self.server.last["prompt"], R2 + " " + HINTS[Phase.RETREAT])
-        self.assertFalse(self.server.policies["r2"].pending)
+        self.assertFalse(self.server.policies["R2"].pending)
 
-    @patch("recovery_r2.decide")
+    @patch("task_r2.decide")
     def test_persistent_blue_caps_api_without_claiming_separation(self, ask):
         ask.return_value = (0.05, {"status": "ok", "requested": True})
         self.images["camera_wrist_right"][:, :, 2] = 120
@@ -137,7 +148,7 @@ class Integrated(unittest.TestCase):
         def broken(images, state, text):
             self.server.step.predict(images, state, text)[:] = np.nan
             raise ValueError("invalid edit")
-        with patch.object(self.server.policies["m5"], "predict", broken), patch("sys.stderr"):
+        with patch.object(self.server.policies["M5"], "predict", broken), patch("sys.stderr"):
             np.testing.assert_array_equal(self.send(M5), self.a)
         self.assertEqual(self.server.last["fallback"], "ValueError")
 
@@ -145,7 +156,7 @@ class Integrated(unittest.TestCase):
         def duplicate(images, state, text):
             self.server.step.predict(images, state, text)
             return self.server.step.predict(images, state, text)
-        with patch.object(self.server.policies["m5"], "predict", duplicate), patch("sys.stderr"):
+        with patch.object(self.server.policies["M5"], "predict", duplicate), patch("sys.stderr"):
             np.testing.assert_array_equal(self.send(M5), self.a)
         self.assertEqual(self.server.last["fallback"], "RuntimeError")
 

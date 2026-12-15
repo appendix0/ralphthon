@@ -8,8 +8,8 @@ from unittest.mock import patch
 import numpy as np
 
 from luna_r2 import decide
-from recovery_r2 import decide_release
-from skills_r2 import pause_with_open_hand
+from task_r2 import decide_release
+from skills.r2 import pause_with_open_hand
 
 
 class AdviserTests(unittest.TestCase):

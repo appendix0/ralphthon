@@ -8,15 +8,13 @@ from pathlib import Path
 
 import numpy as np
 
-import skills_l1 as skills
+from skills import l1 as skills
 
 __all__ = ["L1Policy", "step"]
 
 _CONFIG = Path(__file__).with_name("l1.json")
 CLOSED_RAD = 0.45
 OPENING_RAD = 0.40
-MAX_SWEEP_RAD = pi / 9
-MAX_ADDED_STEP_RAD = 0.035
 
 
 def _sweep_gain():
@@ -63,11 +61,7 @@ def step(images, state, prompt, base_actions, memory):
     gain = _sweep_gain()
     if not gain:
         return actions
-    rows = min(start + 5, skills.EXECUTED)
-    sweep_rad = min(gain * (heading_rad + pi / 4), rows * MAX_ADDED_STEP_RAD / 1.5)
-    t = np.minimum(np.arange(1, len(plan) + 1) / rows, 1.0)
-    result, _ = skills.turn_left_shoulder(plan, min(sweep_rad, MAX_SWEEP_RAD), t)
-    return result
+    return skills.release_sweep(plan, start, heading_rad, gain)
 
 
 class L1Policy:

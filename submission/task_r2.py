@@ -6,9 +6,10 @@ import time
 import numpy as np
 
 from guards_r2 import Phase, action_guard, observe, release_signal
-from recovery_r2 import decide_release
-from skills_r2 import _ARM, adjust_approach, release_start, release_then_retreat
-from utils_skills import DOF, EXECUTED, hold, is_r2, valid
+from luna_r2 import decide
+from skills import r2 as skills
+from skills.r2 import _ARM
+from skills.common import DOF, EXECUTED, hold, is_r2, valid
 
 # Optional edits retain the original target, shelf and lane instructions.
 HINTS = {
@@ -21,6 +22,18 @@ HINTS = {
     Phase.RETREAT: "Withdraw the open hand gently without dragging the can.",
     Phase.VERIFY: "Keep the hand open above the basket until the can separates.",
 }
+
+
+def decide_release(signal, images, enabled):
+    """Either a strong local detection or a positive decision can delay retreat."""
+    probability, trace = (decide(images) if enabled else
+                          (None, {"status": "disabled", "requested": False}))
+    local_hit = signal == "can_near_fingers"
+    luna_hit = probability is not None and probability >= 0.75
+    if luna_hit:
+        signal = "both_attached" if local_hit else "luna_attached"
+    skill = skills.pause_with_open_hand if local_hit or luna_hit else None
+    return skill, signal, trace
 
 
 class R2Policy:
@@ -48,7 +61,7 @@ class R2Policy:
 
     def predict(self, images, state, prompt):
         started = time.perf_counter()
-        if not is_r2(prompt):
+        if prompt != self.prompt and not is_r2(prompt):
             self.reset()
             return self.base.predict(images, state, prompt)
 
@@ -117,12 +130,12 @@ class R2Policy:
             if recovery is not None:
                 skill = recovery.__name__
                 candidate = recovery(state, raw)
-            elif release_start(raw) is not None:
+            elif skills.release_start(raw) is not None:
                 phase = Phase.RELEASE
                 skill = "release_then_retreat"
-                candidate = release_then_retreat(raw, prompt)
+                candidate = skills.release_then_retreat(raw, prompt)
             elif self.approach and phase == Phase.APPROACH:
-                candidate = adjust_approach(raw, prompt)
+                candidate = skills.adjust_approach(raw, prompt)
                 if candidate is not raw:
                     skill = "adjust_approach"
             result, rejection = action_guard(raw, candidate, state, recovery is not None)

@@ -2,8 +2,8 @@
 """All phase estimates use measured joints and wrist RGB, never grader state."""
 from enum import Enum
 import numpy as np
-from skills_r2 import _ARM, _ELBOW, _MIDDLE, _RING
-from utils_skills import EXECUTED, valid
+from skills.r2 import _ARM, _ELBOW, _MIDDLE, _RING
+from skills.common import EXECUTED, valid
 
 
 class Phase(str, Enum):

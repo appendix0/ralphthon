@@ -3,7 +3,7 @@
 
 import numpy as np
 from base_client import JOINT_NAMES
-from utils_skills import is_r2
+from skills.common import is_r2
 
 _ELBOW, _ROLL, _WRIST, _THUMB, _PINKY = (
     JOINT_NAMES.index(name)

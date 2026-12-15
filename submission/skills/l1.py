@@ -1,9 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Shared RBY1 hand geometry and bounded joint corrections."""
+"""L1 hand geometry and bounded release motion."""
 
-from math import atan2, cos, sin
+from math import atan2, cos, pi, sin
+
+import numpy as np
 
 EXECUTED = 16
+MAX_SWEEP_RAD = pi / 9
+MAX_ADDED_STEP_RAD = 0.035
 FLEX = (17, 18, 19, 20, 37, 38, 39, 40)  # Left MCP flexion and PIP, excluding the thumb
 SHOULDER_LOWER_RAD = -3.14159  # Both left_arm_0 and left_arm_2 in the public URDF
 # Public rby1m_wujihand2_beta2.urdf: left_arm_0 axis inclination and
@@ -54,3 +58,12 @@ def turn_left_shoulder(plan, amount_rad, t):
     result[:, 0] -= 0.5 * offset
     result[:, 2] -= offset
     return result, turn_rad
+
+
+def release_sweep(plan, start, heading_rad, gain):
+    """Ramp the left shoulder turn through release within angle and rate bounds."""
+    rows = min(start + 5, EXECUTED)
+    sweep_rad = min(gain * (heading_rad + pi / 4), rows * MAX_ADDED_STEP_RAD / 1.5)
+    t = np.minimum(np.arange(1, len(plan) + 1) / rows, 1.0)
+    result, _ = turn_left_shoulder(plan, min(sweep_rad, MAX_SWEEP_RAD), t)
+    return result

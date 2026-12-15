@@ -5,8 +5,8 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from guards_r2 import Phase, action_guard, observe
-from skills_r2 import _ARM, _RING, _MIDDLE, release_then_retreat
-from wrapper_r2 import R2Policy
+from skills.r2 import _ARM, _RING, _MIDDLE, release_then_retreat
+from task_r2 import R2Policy
 
 PROMPT = "Take the can in the third lane from the open refrigerator and place it in the basket."
 
@@ -85,7 +85,7 @@ class Dispatch(unittest.TestCase):
         a = np.roll(self.opening, 16, axis=0)
         self.assertIs(release_then_retreat(a, PROMPT), a)
 
-    @patch("recovery_r2.decide", return_value=(0.92, {"status":"ok","requested":True}))
+    @patch("task_r2.decide", return_value=(0.92, {"status":"ok","requested":True}))
     def test_luna_without_blue_and_hard_cap(self, ask):
         self.step(self.opening)
         self.step(self.a)
@@ -94,7 +94,7 @@ class Dispatch(unittest.TestCase):
         self.assertIs(self.step(self.a), self.a)
         self.assertEqual(ask.call_count, 2)
 
-    @patch("recovery_r2.decide", return_value=(None, {"status":"http_401","requested":True}))
+    @patch("task_r2.decide", return_value=(None, {"status":"http_401","requested":True}))
     def test_auth_failure_preserves_rules_and_disables_retries(self, ask):
         self.frame[:, :, 2] = 120
         self.step(self.opening)
@@ -104,8 +104,8 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(self.policy.last["skill"], "pause_with_open_hand")
         ask.assert_called_once()
 
-    @patch("wrapper_r2.time.monotonic")
-    @patch("recovery_r2.decide", return_value=(None, {"status":"http_429","requested":True}))
+    @patch("task_r2.time.monotonic")
+    @patch("task_r2.decide", return_value=(None, {"status":"http_429","requested":True}))
     def test_short_rate_limit(self, ask, clock):
         clock.return_value = 10
         self.frame[:, :, 2] = 120
@@ -140,7 +140,7 @@ class Dispatch(unittest.TestCase):
         self.step(self.a)
         self.assertEqual(self.policy.last["guard"], "can_near_fingers")
 
-    @patch("recovery_r2.decide")
+    @patch("task_r2.decide")
     def test_luna_disabled_preserves_original_prompt(self, ask):
         self.policy = R2Policy(self.base, {"r2_luna": "0"})
         self.step(self.opening)
