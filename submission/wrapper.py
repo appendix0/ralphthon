@@ -20,6 +20,8 @@ _LEFT_HAND = [i for i, name in enumerate(JOINT_NAMES)
 _PINCH = [JOINT_NAMES.index(f"left_{finger}_finger_pip") for finger in ("index", "middle")]
 _MIDDLE = [_PINCH[1], JOINT_NAMES.index("left_middle_finger_dip")]
 _ARM = [JOINT_NAMES.index(f"left_arm_{i}") for i in range(7)]
+_CLOSURE = _PINCH + [JOINT_NAMES.index("left_ring_finger_pip")]
+_WRIST = JOINT_NAMES.index("left_arm_5")
 _THUMB = [JOINT_NAMES.index("left_thumb_" + name) for name in ("cmc_flex", "cmc_abd", "mcp")]
 _DECISION_TIMEOUT = 0.50
 _MIN_HOLD_CONFIDENCE = 0.85  # Experimental veto threshold, not calibrated on M5.
@@ -141,6 +143,66 @@ def _advance_bin_grasp(actions, wrist_rgb):
     return adjusted
 
 
+def _shaft_candidates(wrist):
+    """Count isolated slanted dark features just left of the grasp center."""
+    hsv = cv2.cvtColor(wrist[180:], cv2.COLOR_RGB2HSV)
+    mask = cv2.inRange(hsv, (5, 91, 41), (36, 255, 255))
+    if cv2.countNonZero(mask) < mask.size * 0.20:
+        return -1
+
+    def midpoints(row):
+        strip = cv2.cvtColor(wrist[row-3:row+3, 200:450], cv2.COLOR_RGB2GRAY)
+        dark = np.flatnonzero(np.median(strip, axis=0) < 18)
+        groups = np.split(dark, np.flatnonzero(np.diff(dark) > 1) + 1)
+        return [200 + (g[0] + g[-1] + 1) / 2 for g in groups if 16 <= g.size <= 42]
+
+    top, bottom = midpoints(170), midpoints(190)
+    return sum(5 <= b - a <= 25 for a in top if 260 < a < 336 for b in bottom)
+
+
+class _WristAlign:
+    """M5 EXP03. Shadow mode measures the same trigger without changing targets."""
+
+    def __init__(self, enabled):
+        self.enabled = enabled
+        self.ready = True
+        self.prev_arm = None
+
+    def apply(self, actions, state, wrist, trace, call):
+        start = time.perf_counter()
+        if self.prev_arm is not None:
+            arm = np.asarray(state).reshape(-1)[_ARM]
+            if np.max(np.abs(arm - self.prev_arm)) > 0.28:
+                self.ready = True
+        onset = None
+        for i, angle in enumerate(actions[:16, _CLOSURE].mean(axis=1)):
+            if angle < 0.15:
+                self.ready = True
+            elif angle >= 0.35 and self.ready:
+                self.ready = False
+                if onset is None:
+                    onset = i
+
+        out = actions
+        if onset is not None:
+            count = _shaft_candidates(wrist)
+            delta = 0.0
+            if self.enabled and count == 1:
+                # Ramp in over six rows and out over five. Leave unused rows intact.
+                pos = np.arange(16)
+                curve = np.minimum(1.0, np.minimum((pos + 1) / 6, (16 - pos) / 5))
+                raw = actions[:16, _WRIST]
+                out = actions.copy()
+                out[:16, _WRIST] = raw + np.clip(1.91986 - raw, 0, 0.025 * curve)
+                delta = float(np.max(out[:16, _WRIST] - raw))
+            if trace:
+                ms = (time.perf_counter() - start) * 1000
+                print(f"M5 align call={call} onset={onset} matches={count} "
+                      f"enabled={int(self.enabled)} delta={delta:.5f} ms={ms:.3f}", flush=True)
+        self.prev_arm = out[15, _ARM].copy()
+        return out
+
+
 class _EmptyRetry:
     """Recover a missed pickup once, before committing to the moving box."""
 
@@ -149,7 +211,7 @@ class _EmptyRetry:
         self.near_bin = self.used = False
         self.age = 0
 
-    def apply(self, actions, state, wrist, trace, call, *, wait_for_exit=False):
+    def apply(self, actions, state, wrist, trace, call, *, wait_for_exit=False, align=None):
         q = np.asarray(state).reshape(-1)
         pin = q[_PINCH]
         near = _in_pickup_view(wrist)
@@ -188,6 +250,13 @@ class _EmptyRetry:
                 self.used = True
                 if trace:
                     print(f"M5 retry call={call} rows=16", flush=True)
+        # Never steer the wrist during a retreat. Remember only executed targets.
+        if align is not None:
+            if out is actions:
+                out = align.apply(actions, q, wrist, trace, call)
+            else:
+                align.ready = True
+                align.prev_arm = None
         self.last = out[:16].copy()
         self.near_bin = near
         return out
@@ -209,6 +278,8 @@ class Wrapper(ServedPolicy):
         retry = options.get("m5_empty_retry")
         self._retry = _EmptyRetry() if retry in ("1", "2") else None
         self._wait_for_exit = retry == "2"
+        align = options.get("m5_align")
+        self._align = _WristAlign(align == "1") if align in ("shadow", "1") else None
 
     def _start_decision(self, wrist, state):
         if self._pool is None:
@@ -240,11 +311,16 @@ class Wrapper(ServedPolicy):
             self._gripping = False
             if self._retry is not None:
                 self._retry = _EmptyRetry()
+            if self._align is not None:
+                self._align = _WristAlign(self._align.enabled)
             return self.base.predict(images, state, prompt)
-        if self._retry is not None:
+        if self._retry is not None or self._align is not None:
             raw = self.base.predict(images, state, prompt)
-            return self._retry.apply(raw, state, images["camera_wrist_left"],
-                                     self.m5_trace, self.base.calls, wait_for_exit=self._wait_for_exit)
+            wrist = images["camera_wrist_left"]
+            if self._retry is None:
+                return self._align.apply(raw, state, wrist, self.m5_trace, self.base.calls)
+            return self._retry.apply(raw, state, wrist, self.m5_trace, self.base.calls,
+                                     wait_for_exit=self._wait_for_exit, align=self._align)
         mode = self.m5_lift_hold
         if mode not in ("1", "2", "decision"):
             actions = self.base.predict(images, state, prompt)
