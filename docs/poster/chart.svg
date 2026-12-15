@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" font-family="Apple SD Gothic Neo, AppleGothic, Malgun Gothic, sans-serif">
+<rect width="1200" height="620" fill="#ffffff"/>
+<text x="60" y="48" font-size="24" font-weight="700" fill="#191919">과제별 평균 진행도와 성공률: 기준선과 통합 래퍼</text>
+<text x="60" y="74" font-size="13" fill="#666666">DexBench 랄프톤 트랙 2 · team06 · 2026-12-15 · 막대 위 숫자는 %</text>
+<rect x="60" y="94" width="14" height="14" rx="3" fill="#257de0"/>
+<text x="82" y="106" font-size="13" fill="#191919">주최 측 기준선 (60회, 시작 조건 다름)</text>
+<rect x="332.09599999999995" y="94" width="14" height="14" rx="3" fill="#f47230"/>
+<text x="354.09599999999995" y="106" font-size="13" fill="#191919">기본 래퍼 (우리 측정, 공개 시작)</text>
+<rect x="566.1759999999999" y="94" width="14" height="14" rx="3" fill="#00b894"/>
+<text x="588.1759999999999" y="106" font-size="13" fill="#191919">통합 래퍼 (제출 후보, 공개 시작)</text>
+<text x="90" y="142" font-size="15" font-weight="600" fill="#191919">평균 진행도 (%)</text>
+<line x1="90" x2="570" y1="470.0" y2="470.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="82" y="474.0" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="90" x2="570" y1="395.0" y2="395.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="82" y="399.0" font-size="11" text-anchor="end" fill="#666666">25</text>
+<line x1="90" x2="570" y1="320.0" y2="320.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="82" y="324.0" font-size="11" text-anchor="end" fill="#666666">50</text>
+<line x1="90" x2="570" y1="245.0" y2="245.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="82" y="249.0" font-size="11" text-anchor="end" fill="#666666">75</text>
+<line x1="90" x2="570" y1="170.0" y2="170.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="82" y="174.0" font-size="11" text-anchor="end" fill="#666666">100</text>
+<path d="M132.0,470 V202.8 Q132.0,198.8 136.0,198.8 H152.0 Q156.0,198.8 156.0,202.8 V470 Z" fill="#257de0"/>
+<text x="144.0" y="192.8" font-size="11" text-anchor="middle" fill="#191919">90.4</text>
+<path d="M158.0,470 V219.0 Q158.0,215.0 162.0,215.0 H178.0 Q182.0,215.0 182.0,219.0 V470 Z" fill="#f47230"/>
+<text x="170.0" y="209.0" font-size="11" text-anchor="middle" fill="#191919">85.0</text>
+<path d="M184.0,470 V180.3 Q184.0,176.3 188.0,176.3 H204.0 Q208.0,176.3 208.0,180.3 V470 Z" fill="#00b894"/>
+<text x="196.0" y="170.3" font-size="11" text-anchor="middle" fill="#191919">97.9</text>
+<text x="170.0" y="492" font-size="13" font-weight="600" text-anchor="middle" fill="#191919">R2 냉장고 캔</text>
+<text x="170.0" y="510" font-size="11" text-anchor="middle" fill="#666666">회차 60 · 5 · 12</text>
+<path d="M292.0,470 V272.4 Q292.0,268.4 296.0,268.4 H312.0 Q316.0,268.4 316.0,272.4 V470 Z" fill="#257de0"/>
+<text x="304.0" y="262.4" font-size="11" text-anchor="middle" fill="#191919">67.2</text>
+<path d="M318.0,470 V304.0 Q318.0,300.0 322.0,300.0 H338.0 Q342.0,300.0 342.0,304.0 V470 Z" fill="#f47230"/>
+<text x="330.0" y="294.0" font-size="11" text-anchor="middle" fill="#191919">56.7</text>
+<path d="M344.0,470 V309.0 Q344.0,305.0 348.0,305.0 H364.0 Q368.0,305.0 368.0,309.0 V470 Z" fill="#00b894"/>
+<text x="356.0" y="299.0" font-size="11" text-anchor="middle" fill="#191919">55.0</text>
+<text x="330.0" y="492" font-size="13" font-weight="600" text-anchor="middle" fill="#191919">L1 컨베이어 봉투</text>
+<text x="330.0" y="510" font-size="11" text-anchor="middle" fill="#666666">회차 60 · 10 · 10</text>
+<path d="M452.0,470 V365.7 Q452.0,361.7 456.0,361.7 H472.0 Q476.0,361.7 476.0,365.7 V470 Z" fill="#257de0"/>
+<text x="464.0" y="355.7" font-size="11" text-anchor="middle" fill="#191919">36.1</text>
+<path d="M478.0,470 V264.0 Q478.0,260.0 482.0,260.0 H498.0 Q502.0,260.0 502.0,264.0 V470 Z" fill="#f47230"/>
+<text x="490.0" y="254.0" font-size="11" text-anchor="middle" fill="#191919">70.0</text>
+<text x="508.0" y="462" font-size="10" text-anchor="start" fill="#666666">측정 전</text>
+<text x="490.0" y="492" font-size="13" font-weight="600" text-anchor="middle" fill="#191919">M5 볼트 키트</text>
+<text x="490.0" y="510" font-size="11" text-anchor="middle" fill="#666666">회차 60 · 10 · -</text>
+<line x1="90" x2="570" y1="470" y2="470" stroke="#666666" stroke-width="1"/>
+<text x="680" y="142" font-size="15" font-weight="600" fill="#191919">성공률 (%)</text>
+<line x1="680" x2="1160" y1="470.0" y2="470.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="672" y="474.0" font-size="11" text-anchor="end" fill="#666666">0</text>
+<line x1="680" x2="1160" y1="395.0" y2="395.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="672" y="399.0" font-size="11" text-anchor="end" fill="#666666">25</text>
+<line x1="680" x2="1160" y1="320.0" y2="320.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="672" y="324.0" font-size="11" text-anchor="end" fill="#666666">50</text>
+<line x1="680" x2="1160" y1="245.0" y2="245.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="672" y="249.0" font-size="11" text-anchor="end" fill="#666666">75</text>
+<line x1="680" x2="1160" y1="170.0" y2="170.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="672" y="174.0" font-size="11" text-anchor="end" fill="#666666">100</text>
+<path d="M722.0,470 V243.0 Q722.0,239.0 726.0,239.0 H742.0 Q746.0,239.0 746.0,243.0 V470 Z" fill="#257de0"/>
+<text x="734.0" y="233.0" font-size="11" text-anchor="middle" fill="#191919">77</text>
+<path d="M748.0,470 V234.0 Q748.0,230.0 752.0,230.0 H768.0 Q772.0,230.0 772.0,234.0 V470 Z" fill="#f47230"/>
+<text x="760.0" y="224.0" font-size="11" text-anchor="middle" fill="#191919">80</text>
+<path d="M774.0,470 V199.0 Q774.0,195.0 778.0,195.0 H794.0 Q798.0,195.0 798.0,199.0 V470 Z" fill="#00b894"/>
+<text x="786.0" y="189.0" font-size="11" text-anchor="middle" fill="#191919">92</text>
+<text x="760.0" y="492" font-size="13" font-weight="600" text-anchor="middle" fill="#191919">R2 냉장고 캔</text>
+<text x="760.0" y="510" font-size="11" text-anchor="middle" fill="#666666">회차 60 · 5 · 12</text>
+<path d="M882.0,470 V330.0 Q882.0,326.0 886.0,326.0 H902.0 Q906.0,326.0 906.0,330.0 V470 Z" fill="#257de0"/>
+<text x="894.0" y="320.0" font-size="11" text-anchor="middle" fill="#191919">48</text>
+<path d="M908.0,470 V354.0 Q908.0,350.0 912.0,350.0 H928.0 Q932.0,350.0 932.0,354.0 V470 Z" fill="#f47230"/>
+<text x="920.0" y="344.0" font-size="11" text-anchor="middle" fill="#191919">40</text>
+<path d="M934.0,470 V384.0 Q934.0,380.0 938.0,380.0 H954.0 Q958.0,380.0 958.0,384.0 V470 Z" fill="#00b894"/>
+<text x="946.0" y="374.0" font-size="11" text-anchor="middle" fill="#191919">30</text>
+<text x="920.0" y="492" font-size="13" font-weight="600" text-anchor="middle" fill="#191919">L1 컨베이어 봉투</text>
+<text x="920.0" y="510" font-size="11" text-anchor="middle" fill="#666666">회차 60 · 10 · 10</text>
+<path d="M1042.0,470 V390.0 Q1042.0,386.0 1046.0,386.0 H1062.0 Q1066.0,386.0 1066.0,390.0 V470 Z" fill="#257de0"/>
+<text x="1054.0" y="380.0" font-size="11" text-anchor="middle" fill="#191919">28</text>
+<path d="M1068.0,470 V264.0 Q1068.0,260.0 1072.0,260.0 H1088.0 Q1092.0,260.0 1092.0,264.0 V470 Z" fill="#f47230"/>
+<text x="1080.0" y="254.0" font-size="11" text-anchor="middle" fill="#191919">70</text>
+<text x="1098.0" y="462" font-size="10" text-anchor="start" fill="#666666">측정 전</text>
+<text x="1080.0" y="492" font-size="13" font-weight="600" text-anchor="middle" fill="#191919">M5 볼트 키트</text>
+<text x="1080.0" y="510" font-size="11" text-anchor="middle" fill="#666666">회차 60 · 10 · -</text>
+<line x1="680" x2="1160" y1="470" y2="470" stroke="#666666" stroke-width="1"/>
+<text x="60" y="562" font-size="12" fill="#666666">주최 측 기준선은 12-15 트랙 2 소개 슬라이드의 값이다. 시작 조건이 달라 오른쪽 두 막대와 나란히 비교할 수 없다.</text>
+<text x="60" y="582" font-size="12" fill="#666666">기본 래퍼와 통합 래퍼는 같은 공개 시작 0~4를 반복해 쟀다. 통합 래퍼는 옵션과 OpenAI 키 없이 돌렸고, M5는 OpenWAM 원본과 같은 동작이다.</text>
+<text x="60" y="602" font-size="12" fill="#666666">회차는 왼쪽부터 주최 측 · 기본 래퍼 · 통합 래퍼 순서다. 회차가 적어 차이의 확실성은 낮다 (RESULTS.md의 구간 참고).</text>
+</svg>

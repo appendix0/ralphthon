@@ -42,6 +42,8 @@ def cell(a, first=False):
 out = []; w = out.append
 w("# 포스터용 수치: 공개 기준선과 우리 래퍼 (team06)\n")
 w(f"생성 {time.strftime('%Y-%m-%d %H:%M')} KST. 서버 `/output`의 `episode_results_rebuild0.jsonl` {len(rows)}건에서 `build.py`로 계산했다. 회차별 값은 `runs.csv`, 조건별 집계는 `summary.csv`에 있다. 결과 원본 파일은 저장소에 넣지 않았다.\n")
+w("![과제별 평균 진행도와 성공률](chart.png)\n")
+w("그림 원본은 `chart.svg`(인쇄용 벡터)와 `chart.png`다. `chart.py`가 `headline.json`에서 그린다.\n")
 w("## 1. 한눈에 보기\n")
 w("칸의 형식은 `평균 진행도 · 성공 수/회차 (성공률)`이다.\n")
 w("| 과제 | 주최 측 기준선 (OpenWAM, 60회) | 우리가 잰 기준선 (공개 시작) | 통합 래퍼 (제출 후보) |")
@@ -97,4 +99,7 @@ with open("summary.csv", "w", newline="") as f:
 with open("runs.csv", "w", newline="") as f:
     c = csv.writer(f); c.writerow(["end_kst", "task", "group", "run", "episodes", "successes", "R", "progress_per_episode"])
     for r in runs: c.writerow([r["end"], r["task"], r["group"], r["run"], r["n"], r["ok"], r["R"] or "", " ".join(f"{s:.4g}" for s in r["scores"])])
+pick = lambda a: a and {k: a[k] for k in ("n", "mean", "k")}
+json.dump({t: {"official": {"n": 60, "mean": OFFICIAL[t][0] / 100, "rate": OFFICIAL[t][1] / 100}, "base": pick(res[t][0]), "ours": pick(res[t][1])}
+           for t in ("R2", "L1", "M5")}, open("headline.json", "w"), ensure_ascii=False, indent=1)
 print("\n".join(out[5:12])); print("\n".join(out[out.index("## 2. 과제별 상세\n") + 1: out.index("## 4. 실행 목록\n")]))
