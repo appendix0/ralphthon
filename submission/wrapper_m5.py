@@ -74,7 +74,7 @@ def _grip_decision(wrist_rgb, deadline):
         })
         response = conn.getresponse()
         if response.status != 200:
-            return "http_error", 0.0
+            return "http_" + str(response.status), 0.0
         answer, = json.loads(response.read(32768))["answers"]
         if answer.get("type") != "choice" or answer.get("name") != "grip":
             return "uncertain", 0.0
@@ -273,16 +273,20 @@ class Wrapper(ServedPolicy):
         # Opt-in only: --option m5_lift_hold=decision. The default makes no API calls.
         self._pool = (ThreadPoolExecutor(max_workers=1)
                       if self.m5_lift_hold == "decision" and os.environ.get("OPENAI_API_KEY") else None)
+        self._requests = 0
         self._pending = None
         self._gripping = False
-        retry = options.get("m5_empty_retry")
+        # M5 defaults: wait for bin exit before retrying, align at closure, no API.
+        # Set both options to 0 for plain OpenWAM. Preserve standalone grip tests.
+        grip_test = self.m5_grasp_lead or self.m5_lift_hold in ("1", "2")
+        retry = options.get("m5_empty_retry", "0" if grip_test else "2")
         self._retry = _EmptyRetry() if retry in ("1", "2") else None
         self._wait_for_exit = retry == "2"
-        align = options.get("m5_align")
+        align = options.get("m5_align", "0" if grip_test else "1")
         self._align = _WristAlign(align == "1") if align in ("shadow", "1") else None
 
     def _start_decision(self, wrist, state):
-        if self._pool is None:
+        if self._pool is None or self._requests >= 50:
             return None
         pip = np.asarray(state).reshape(-1)[_PINCH]
         gripping = pip.min() > 0.45 and pip.max() > 0.75 and _in_pickup_view(wrist)
@@ -290,6 +294,7 @@ class Wrapper(ServedPolicy):
         self._gripping = gripping
         if not entered or (self._pending is not None and not self._pending.done()):
             return None
+        self._requests += 1
         self._pending = self._pool.submit(_grip_decision, wrist.copy(),
                                           time.monotonic() + _DECISION_TIMEOUT)
         return self._pending
@@ -314,15 +319,9 @@ class Wrapper(ServedPolicy):
             if self._align is not None:
                 self._align = _WristAlign(self._align.enabled)
             return self.base.predict(images, state, prompt)
-        if self._retry is not None or self._align is not None:
-            raw = self.base.predict(images, state, prompt)
-            wrist = images["camera_wrist_left"]
-            if self._retry is None:
-                return self._align.apply(raw, state, wrist, self.m5_trace, self.base.calls)
-            return self._retry.apply(raw, state, wrist, self.m5_trace, self.base.calls,
-                                     wait_for_exit=self._wait_for_exit, align=self._align)
         mode = self.m5_lift_hold
-        if mode not in ("1", "2", "decision"):
+        combined = self._retry is not None or self._align is not None
+        if not combined and mode not in ("1", "2", "decision"):
             actions = self.base.predict(images, state, prompt)
             return _advance_bin_grasp(actions, images["camera_wrist_left"]) if self.m5_grasp_lead else actions
 
@@ -332,25 +331,36 @@ class Wrapper(ServedPolicy):
             try:
                 request = self._start_decision(wrist, state)
             except Exception:
-                return self.base.predict(images, state, prompt)
+                # Missing or unavailable API must not prevent OpenWAM inference.
+                request = None
         actions = self.base.predict(images, state, prompt)
-        if mode == "decision":
-            # Only this observation's answer can authorize damping. Never wait for the API.
-            if request is None or not request.done():
-                return actions
-            try:
-                choice, confidence = request.result(timeout=0)
-            except Exception:
-                return actions
+        call = self.base.calls
+        damp = not combined and mode in ("1", "2")
+        if request is not None:
+            choice, confidence = "missed", 0.0
+            if request.done():
+                try:
+                    choice, confidence = request.result(timeout=0)
+                except Exception:
+                    choice = "error"
+            damp = choice == "hold" and confidence >= _MIN_HOLD_CONFIDENCE
             if self.m5_trace:
-                print(f"M5 decision call={self.base.calls} choice={choice} conf={confidence:.3f}", flush=True)
-            if choice != "hold" or confidence < _MIN_HOLD_CONFIDENCE:
-                return actions
-        adjusted = _hold_lift(actions, state, wrist, follow_peak=mode != "1")
-        if self.m5_trace and adjusted is not actions:
-            delta = (adjusted - actions)[:16, _MIDDLE]
-            rows = np.flatnonzero(delta.any(axis=1))
-            pip, dip = delta.max(axis=0)
-            print(f"M5 hold call={self.base.calls} rows={len(rows)} first={rows[0]} "
-                  f"pip={pip:.4f} dip={dip:.4f}", flush=True)
-        return adjusted
+                print(f"M5 decision call={call} choice={choice} conf={confidence:.3f} "
+                      f"accepted={int(damp)}", flush=True)
+
+        if damp:
+            adjusted = _hold_lift(actions, state, wrist, follow_peak=mode != "1")
+            if self.m5_trace and adjusted is not actions:
+                delta = (adjusted - actions)[:16, _MIDDLE]
+                rows = np.flatnonzero(delta.any(axis=1))
+                pip, dip = delta.max(axis=0)
+                print(f"M5 hold call={call} rows={len(rows)} first={rows[0]} "
+                      f"pip={pip:.4f} dip={dip:.4f}", flush=True)
+            actions = adjusted
+        # The independent recovery branch owns both arm and hand during a retreat.
+        if self._retry is not None:
+            return self._retry.apply(actions, state, wrist, self.m5_trace, call,
+                                     wait_for_exit=self._wait_for_exit, align=self._align)
+        if self._align is not None:
+            return self._align.apply(actions, state, wrist, self.m5_trace, call)
+        return actions
