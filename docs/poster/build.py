@@ -8,8 +8,8 @@ OFFICIAL = {"R2": (90.4, 77), "L1": (67.2, 48), "M5": (36.1, 28)}  # 주최 측 
 
 def group(run):
     if re.search(r"/output/(l1base|l1control)\.", run): return "dup", "같은 실행의 사본(집계 제외)"
-    if re.search(r"/output/(merge_r2_l1|merge_all|full_83af723)/", run):
-        return "ours", "통합 래퍼 " + ("b3cab52" if "merge_r2_l1" in run else "83af723")
+    if re.search(r"/output/(merge_r2_l1|merge_all|full_83af723|merge_m5v2)/", run):
+        return "ours", "통합 래퍼 " + ("b3cab52" if "merge_r2_l1" in run else "fd2c791(M5 개선본)" if "merge_m5v2" in run else "83af723")
     if re.search(r"/output/output_R2/r2base\.|/output/l1/0[01]_|/output/m5-baseline\.|/r1_baseline$", run): return "base", "기본 래퍼(OpenWAM 그대로)"
     if re.search(r"/output/m5-2\.[^/]+/(r2|l1)$", run): return "other", "M5 실험 래퍼로 다른 과제 1회(집계 제외)"
     return "module", "과제 담당의 단독 개발·예행 실행"
