@@ -39,9 +39,10 @@
 <text x="464.0" y="355.7" font-size="11" text-anchor="middle" fill="#191919">36.1</text>
 <path d="M478.0,470 V264.0 Q478.0,260.0 482.0,260.0 H498.0 Q502.0,260.0 502.0,264.0 V470 Z" fill="#f47230"/>
 <text x="490.0" y="254.0" font-size="11" text-anchor="middle" fill="#191919">70.0</text>
-<text x="508.0" y="462" font-size="10" text-anchor="start" fill="#666666">측정 전</text>
+<path d="M504.0,470 V174.0 Q504.0,170.0 508.0,170.0 H524.0 Q528.0,170.0 528.0,174.0 V470 Z" fill="#00b894"/>
+<text x="516.0" y="164.0" font-size="11" text-anchor="middle" fill="#191919">100.0</text>
 <text x="490.0" y="492" font-size="13" font-weight="600" text-anchor="middle" fill="#191919">M5 볼트 키트</text>
-<text x="490.0" y="510" font-size="11" text-anchor="middle" fill="#666666">회차 60 · 10 · -</text>
+<text x="490.0" y="510" font-size="11" text-anchor="middle" fill="#666666">회차 60 · 10 · 1</text>
 <line x1="90" x2="570" y1="470" y2="470" stroke="#666666" stroke-width="1"/>
 <text x="680" y="142" font-size="15" font-weight="600" fill="#191919">성공률 (%)</text>
 <line x1="680" x2="1160" y1="470.0" y2="470.0" stroke="#e6e6e6" stroke-width="1"/>
@@ -74,9 +75,10 @@
 <text x="1054.0" y="380.0" font-size="11" text-anchor="middle" fill="#191919">28</text>
 <path d="M1068.0,470 V264.0 Q1068.0,260.0 1072.0,260.0 H1088.0 Q1092.0,260.0 1092.0,264.0 V470 Z" fill="#f47230"/>
 <text x="1080.0" y="254.0" font-size="11" text-anchor="middle" fill="#191919">70</text>
-<text x="1098.0" y="462" font-size="10" text-anchor="start" fill="#666666">측정 전</text>
+<path d="M1094.0,470 V174.0 Q1094.0,170.0 1098.0,170.0 H1114.0 Q1118.0,170.0 1118.0,174.0 V470 Z" fill="#00b894"/>
+<text x="1106.0" y="164.0" font-size="11" text-anchor="middle" fill="#191919">100</text>
 <text x="1080.0" y="492" font-size="13" font-weight="600" text-anchor="middle" fill="#191919">M5 볼트 키트</text>
-<text x="1080.0" y="510" font-size="11" text-anchor="middle" fill="#666666">회차 60 · 10 · -</text>
+<text x="1080.0" y="510" font-size="11" text-anchor="middle" fill="#666666">회차 60 · 10 · 1</text>
 <line x1="680" x2="1160" y1="470" y2="470" stroke="#666666" stroke-width="1"/>
 <text x="60" y="562" font-size="12" fill="#666666">주최 측 기준선은 12-15 트랙 2 소개 슬라이드의 값이다. 시작 조건이 달라 오른쪽 두 막대와 나란히 비교할 수 없다.</text>
 <text x="60" y="582" font-size="12" fill="#666666">기본 래퍼와 통합 래퍼는 같은 공개 시작 0~4를 반복해 쟀다. 통합 래퍼는 옵션과 OpenAI 키 없이 돌렸고, M5는 OpenWAM 원본과 같은 동작이다.</text>
