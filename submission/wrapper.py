@@ -39,6 +39,8 @@ def _advance_bin_grasp(actions, wrist_rgb):
 class Wrapper(ServedPolicy):
     def load(self, checkpoint, options):
         self.base = BaseClient()
+        # Experimental only. Enable on the policy server with --option m5_grasp_lead=1.
+        self.m5_grasp_lead = options.get("m5_grasp_lead") == "1"
 
     def info(self):
         return {
@@ -53,6 +55,8 @@ class Wrapper(ServedPolicy):
     def predict(self, images, state, prompt):
         """Return absolute joint targets from the four RGB views, measured joints and task text."""
         actions = self.base.predict(images, state, prompt)
+        if not self.m5_grasp_lead:
+            return actions
         instruction = prompt.lower()
         if "kit box" in instruction and "yellow parts bin" in instruction:
             return _advance_bin_grasp(actions, images["camera_wrist_left"])
