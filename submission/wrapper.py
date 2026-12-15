@@ -276,10 +276,13 @@ class Wrapper(ServedPolicy):
         self._requests = 0
         self._pending = None
         self._gripping = False
-        retry = options.get("m5_empty_retry")
+        # M5 defaults: wait for bin exit before retrying, align at closure, no API.
+        # Set both options to 0 for plain OpenWAM. Preserve standalone grip tests.
+        grip_test = self.m5_grasp_lead or self.m5_lift_hold in ("1", "2")
+        retry = options.get("m5_empty_retry", "0" if grip_test else "2")
         self._retry = _EmptyRetry() if retry in ("1", "2") else None
         self._wait_for_exit = retry == "2"
-        align = options.get("m5_align")
+        align = options.get("m5_align", "0" if grip_test else "1")
         self._align = _WristAlign(align == "1") if align in ("shadow", "1") else None
 
     def _start_decision(self, wrist, state):
