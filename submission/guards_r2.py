@@ -13,6 +13,7 @@ class Phase(str, Enum):
     CARRY = "carry"
     PLACE = "place"
     RELEASE = "release"
+    OPENING = "opening"
     VERIFY = "verify"
     RETREAT = "retreat"
 
@@ -27,17 +28,21 @@ def blue_fraction(images):
 
 
 def observe(state, previous, images):
-    """Re-estimate on every observation. A release latch lasts one recheck only."""
+    """Re-estimate on every observation. Allow one extra observation for the hand to finish opening."""
     shoulder, elbow = state[_ARM[1]], state[_ELBOW]
     curl = (state[_RING] + state[_MIDDLE]) * 0.5
     basket_side = shoulder < -0.34
-    if basket_side and elbow > -1.65 and previous == Phase.RELEASE and curl < 0.18:
+    # A release detected near a chunk boundary can precede the measured
+    # finger opening. Keep the check alive for exactly one more observation.
+    if basket_side and elbow > -1.65 and previous == Phase.RELEASE and 0.18 <= curl < 0.8:
+        return Phase.OPENING, None, None
+    if basket_side and elbow > -1.75 and previous in (Phase.RELEASE, Phase.OPENING, Phase.VERIFY) and curl < 0.18:
         amount = blue_fraction(images)
         if amount is not None and amount > 0.025:
             return Phase.VERIFY, "can_near_fingers", amount
         if amount is not None and amount > 0.01:
             return Phase.VERIFY, "uncertain_release", amount
-        return Phase.RETREAT, None, amount
+        return Phase.VERIFY, None, amount
     if basket_side and previous in (Phase.RELEASE, Phase.VERIFY, Phase.RETREAT) and curl < 0.2:
         return Phase.RETREAT, None, None
     if basket_side and curl > 0.35:

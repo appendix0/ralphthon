@@ -6,7 +6,7 @@ import time
 import numpy as np
 
 from guards_r2 import Phase, action_guard, observe
-from recovery_r2 import lookup
+from recovery_r2 import decide_release
 from skills_r2 import _ARM, adjust_approach, release_start, release_then_retreat
 from utils_skills import DOF, EXECUTED, hold, is_r2, valid
 
@@ -25,17 +25,21 @@ class R2Policy:
         self.trace = opts.get("r2_trace") == "1"
         self.approach = opts.get("r2_approach") == "1"
         self.hints = opts.get("r2_hints") == "1"
-        self.astra = opts.get("r2_astra") == "1"
+        self.luna = opts.get("r2_luna", "1") == "1"
+        self.luna_resume = 0.0
         self.reset()
 
     def reset(self):
         self.phase = Phase.APPROACH
         self.prompt = None
         self.last_arm = None
-        self.astra_used = False
+        self.initial_arm = None
+        self.departed = False
+        self.checks = 0
         self.last = {}
 
     def predict(self, images, state, prompt):
+        started = time.perf_counter()
         if not is_r2(prompt):
             self.reset()
             return self.base.predict(images, state, prompt)
@@ -49,11 +53,30 @@ class R2Policy:
         if prompt != self.prompt or (self.last_arm is not None and
                                      np.max(np.abs(state[_ARM] - self.last_arm)) > 0.65):
             self.reset()
+        if self.initial_arm is not None:
+            distance = np.max(np.abs(state[_ARM] - self.initial_arm))
+            if self.departed and distance < 0.005:
+                self.reset()
+            elif distance > 0.3:
+                self.departed = True
+        if self.initial_arm is None:
+            self.initial_arm = state[_ARM].copy()
         self.prompt = prompt
         phase, signal, blue = observe(state, self.phase, images)
-        use_astra = self.astra and not self.astra_used and signal == "uncertain_release"
-        self.astra_used |= use_astra
-        recovery = lookup(signal, images, use_astra)
+        recovery = None
+        decision = {"status": "not_checked", "requested": False}
+        if phase == Phase.VERIFY and self.checks < 2:
+            self.checks += 1
+            recovery, signal, decision = decide_release(
+                signal, images, self.luna and time.monotonic() >= self.luna_resume)
+            if decision["status"] in ("http_400", "http_401", "http_403", "http_404"):
+                self.luna_resume = float("inf")
+            elif decision["status"] == "http_429":
+                self.luna_resume = time.monotonic() + 60.0
+            if recovery is None:
+                phase = Phase.RETREAT
+        elif phase == Phase.VERIFY:
+            phase, signal = Phase.RETREAT, None
         hint = HINTS.get(phase) if self.hints else None
         instruction = prompt if not hint else prompt.rstrip() + " " + hint
         start = time.perf_counter()
@@ -83,8 +106,9 @@ class R2Policy:
         self.last_arm = result[EXECUTED - 1, _ARM].copy()
         delta = float(np.max(np.abs(result[:EXECUTED] - raw[:EXECUTED]))) if valid(raw) else None
         self.last = {"phase": phase.value, "skill": skill, "guard": signal,
-                     "blue": blue, "hint": bool(hint), "astra_requested": use_astra,
-                     "rejected": rejection, "delta": delta, "base_ms": round(base_ms, 2)}
+                     "blue": blue, "hint": bool(hint), "luna": decision,
+                     "rejected": rejection, "delta": delta, "base_ms": round(base_ms, 2),
+                     "predict_ms": round(1000 * (time.perf_counter() - started), 2)}
         if self.trace:
             print("R2_TRACE", json.dumps(self.last), flush=True)
         return result
